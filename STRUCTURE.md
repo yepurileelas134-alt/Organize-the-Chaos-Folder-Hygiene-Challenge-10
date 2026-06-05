@@ -138,3 +138,87 @@ src/
 ├── main.jsx
 └── index.css
 ```
+
+---
+
+## Move 10 — Final Documentation
+
+### Final Folder Tree (as-built)
+
+```
+src/
+├── features/
+│   ├── auth/
+│   │   ├── LoginForm.jsx
+│   │   ├── LogoutButton.jsx
+│   │   ├── loginService.js
+│   │   └── useLogin.js
+│   ├── cart/
+│   │   ├── CartItem.jsx
+│   │   ├── CartSummary.jsx
+│   │   ├── CheckoutModal.jsx
+│   │   ├── cartService.js
+│   │   └── useCart.js
+│   ├── products/
+│   │   ├── ProductCard.jsx
+│   │   ├── ProductList.jsx
+│   │   ├── productsService.js
+│   │   └── useProducts.js
+│   └── orders/
+│       ├── Dashboard.jsx
+│       ├── OrderCard.jsx
+│       ├── OrdersList.jsx
+│       └── ordersService.js
+├── components/
+│   ├── Button.jsx
+│   ├── EmptyState.jsx
+│   ├── ErrorMessage.jsx
+│   ├── Modal.jsx
+│   ├── Navbar.jsx
+│   └── Spinner.jsx
+├── hooks/
+│   └── useDebounce.js
+├── utils/
+│   ├── formatCurrency.js
+│   └── truncateText.js
+├── services/
+│   └── apiClient.js
+├── App.jsx
+├── main.jsx
+└── index.css
+```
+
+### Folder Rules
+
+**`features/`** — One subfolder per product feature (auth, cart, products, orders). Each feature owns its components, hooks, and services. Test: if the file only makes sense in one feature's context, it belongs here. Example: `CheckoutModal.jsx` lives in `features/cart/` because checkout is cart-specific.
+
+**`components/`** — Reusable UI components used by 2+ features. Test: if only one feature imports it, keep it in that feature folder instead. Example: `Button.jsx` is used by auth login, product cards, and cart checkout, so it is shared.
+
+**`hooks/`** — Custom React hooks with no feature-specific logic. Example: `useDebounce.js` is a generic search utility used by the products feature but not tied to product business rules.
+
+**`utils/`** — Pure functions with no React imports and no side effects. Example: `formatCurrency(129.99)` returns `"$129.99"` and is used across products, cart, and orders.
+
+**`services/`** — Base API configuration and shared HTTP clients. Feature-specific API calls like `cartService.js` belong in `features/cart/`, not here. Example: `apiClient.js` is the mock HTTP layer all feature services import.
+
+### Decision Tree
+
+1. **Is it used by exactly one feature?** → `features/[feature-name]/`
+2. **Is it a UI component (renders JSX)?** → `components/`
+3. **Is it a custom React hook (starts with `use`)?** → `hooks/`
+4. **Is it a pure function with no React dependency?** → `utils/`
+5. **Otherwise** → `services/`
+
+### Adding a New Feature
+
+1. Create `src/features/[feature-name]/`
+2. Add the feature's components, hooks, and services inside that folder
+3. Import shared UI from `src/components/`, shared hooks from `src/hooks/`, utilities from `src/utils/`, and the API client from `src/services/apiClient.js`
+4. Register routes in `src/App.jsx`
+5. If a component is later used by a second feature, move it to `src/components/`
+6. Update this `STRUCTURE.md` with the new feature folder
+
+### Before vs After
+
+**Before:** All 30 source files lived flat in `src/` with no grouping. Finding cart checkout logic meant searching across unrelated files like `LoginForm.jsx`, `Dashboard.jsx`, and `apiClient.js` with no structural hints.
+
+**After:** Cart checkout lives entirely in `features/cart/` — `CheckoutModal.jsx` handles the UI, `cartService.js` contains `submitOrder`, and `CartSummary.jsx` wires them together. A new engineer opens `features/cart/` and finds everything in under 10 seconds.
